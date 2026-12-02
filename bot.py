@@ -475,6 +475,33 @@ def call_gemini_with_retry(prompt: str, context_label: str) -> str:
     return ""
 
 
+def format_injuries_for_discord(injuries_text: str, certainty: str) -> str:
+    """Formatta in modo chiaro assenze/infortuni o avvisa di controllare se non c'è certezza."""
+    clean = (injuries_text or "").strip()
+    low = clean.lower()
+    cert_low = (certainty or "media").strip().lower()
+
+    uncertain_markers = (
+        "da verificare",
+        "non confermat",
+        "non segnalat",
+        "nessuna notizia",
+        "incerto",
+        "incerta",
+        "non sicuro",
+        "non sicura",
+        "sconosciut",
+        "n/d",
+    )
+    is_uncertain = (cert_low in ("bassa", "low")) or any(m in low for m in uncertain_markers) or not clean
+
+    if is_uncertain:
+        detail = clean if clean else "Assenze o formazioni non confermate nei dati disponibili."
+        return f"⚠️ Non sicuro dei presenti — CONTROLLA PRIMA DI GIOCARE! ({detail})"
+
+    return f"🩹 Assenze/Infortuni: {clean}"
+
+
 def analyze_match_1x2_with_gemini(sport, home, away, match_time_local, standard_candidate, news_context=""):
     if not client:
         print("⚠️ GEMINI_API_KEY non configurato.")
@@ -507,10 +534,10 @@ Candidatura 1X2 da valutare:
 Notizie recenti da feed RSS:
 {news_context}
 
-Analizza con rigore e prudenza (NON inventare dati: se non hai certezza su un dato, indicalo chiaramente e abbassa `certezza_dati`):
+Analizza con rigore e prudenza (NON inventare statistiche o punteggi inesistenti, ma se in questo momento mancano alcuni dettagli come formazioni, infortuni o notizie recenti, NON impostare "certezza_dati": "bassa" solo per dati mancanti: usa "media" e indica chiaramente cosa va verificato, riservando "bassa" solo a dati palesemente contraddittori o ambigui):
 1. Classifica attuale e ultime 5 partite di {home} e {away}.
 2. Ultimi scontri diretti (H2H) tra {home} e {away}.
-3. Assenze, squalifiche o infortuni rilevanti per {home} e {away}.
+3. Assenze, squalifiche o infortuni rilevanti per {home} e {away}: elenca esplicitamente giocatori assenti/infortunati/dubbi se noti, oppure scrivi chiaramente che non sei sicuro dei presenti e che serve controllare.
 4. Gol o punti fatti e subiti (media/totali) della squadra di casa ({home}) e della squadra ospite ({away}).
 5. Fattore campo e fattore stanchezza (trasferte lunghe, back-to-back o 3 partite in 4-5 giorni).
 
@@ -518,7 +545,7 @@ Imposta `approvata: true` SOLO se `probabilita_finale` >= {standard_candidate['m
 
 Rispondi ESCLUSIVAMENTE con un oggetto JSON valido:
 {{
-  "certezza_dati": "alta",
+  "certezza_dati": "media",
   "stats": {{
     "sconfitte_ultime_5_casa": 0,
     "sconfitte_ultime_5_trasferta": 0,
@@ -529,7 +556,7 @@ Rispondi ESCLUSIVAMENTE con un oggetto JSON valido:
     "gol_o_punti_fatti_subiti": "Casa GF/GS o PF/PS vs Trasferta GF/GS o PF/PS",
     "fattore_campo_e_stanchezza": "Fattore campo, trasferte e carico partite negli ultimi 5 giorni"
   }},
-  "assenze_infortuni": "Infortuni, squalifiche o assenze note o da verificare",
+  "assenze_infortuni": "Elenco assenti/infortunati noti oppure 'Non sicuro dei presenti: da verificare prima di giocare'",
   "standard_1x2": {{
     "approvata": true,
     "probabilita_finale": 68.0,
@@ -550,10 +577,8 @@ Rispondi ESCLUSIVAMENTE con un oggetto JSON valido:
 
 
 def passes_hard_stats_filter(stats, is_away_team, is_draw=False, certainty="media"):
-    cert_low = (certainty or "media").strip().lower()
-    if cert_low in ("bassa", "low"):
-        return False, "Certezza dei dati troppo bassa per confermare"
-
+    # Non blocca la partita per "certezza_dati" bassa: eventuali dati mancanti
+    # vengono gestiti come avvertenza senza scartare automaticamente il match.
     if not isinstance(stats, dict) or not stats:
         return False, "Statistiche mancanti o non valide"
     try:
@@ -842,156 +867,141 @@ def run_bot_cycle(tracked_bets):
                     "home": home,
                     "away": away,
                     "match_key": match_key,
-                    "formatted_time": format_match_time(commence_time),
-                    "commence_time_local": dt_local.isoformat(timespec="seconds"),
+                    "dt_local": dt_local,
+                    "commence_time": commence_time,
                     "candidate": candidate,
                 })
 
         except Exception as e:
-            print(f"❌ Errore generale nel controllo per {sport}: {e}")
+            print(f"⚠️ Errore di rete Odds API per {sport}: {e}")
 
-    queued_candidates.sort(key=lambda item: item["candidate"]["base_prob"], reverse=True)
-    print(f"🎯 Candidature 1X2 valide da analizzare in questo ciclo: {len(queued_candidates)}")
+    print(f"🎯 Totale candidature 1X2 da valutare con {GEMINI_MODEL}: {len(queued_candidates)}")
 
     for item in queued_candidates:
+        if gemini_calls_this_cycle >= MAX_GEMINI_CALLS_PER_CYCLE:
+            print(f"⚠️ Limite {MAX_GEMINI_CALLS_PER_CYCLE} chiamate Gemini raggiunto per questo ciclo.")
+            break
+
         sport = item["sport"]
         home = item["home"]
         away = item["away"]
         match_key = item["match_key"]
-        formatted_time = item["formatted_time"]
-        standard_candidate = item["candidate"]
+        dt_local = item["dt_local"]
+        commence_time = item["commence_time"]
+        cand = item["candidate"]
 
-        news_ctx = fetch_free_news_snippets(home, away, sport=sport)
-        ai_result = analyze_match_1x2_with_gemini(
-            sport,
-            home,
-            away,
-            formatted_time,
-            standard_candidate=standard_candidate,
-            news_context=news_ctx,
+        news_context = fetch_free_news_snippets(home, away, sport=sport)
+        analysis = analyze_match_1x2_with_gemini(
+            sport=sport,
+            home=home,
+            away=away,
+            match_time_local=format_match_time(commence_time),
+            standard_candidate=cand,
+            news_context=news_context,
         )
-        if not ai_result:
-            continue
 
-        certainty_txt = str(ai_result.get("certezza_dati", "media")).strip().lower()
-        stats_obj = ai_result.get("stats", {})
-        assenze_txt = ai_result.get("assenze_infortuni", "Da verificare")
-        std_eval = ai_result.get("standard_1x2", {})
-        if not isinstance(std_eval, dict):
-            std_eval = {}
+        certainty = str(analysis.get("certezza_dati", "media")).strip().lower()
+        stats = analysis.get("stats") if isinstance(analysis.get("stats"), dict) else {}
+        injuries = str(analysis.get("assenze_infortuni", "Non segnalate")).strip()
+        std_res = analysis.get("standard_1x2") if isinstance(analysis.get("standard_1x2"), dict) else {}
 
-        final_prob = min(round(safe_float(std_eval.get("probabilita_finale"), 0.0), 1), 95.0)
-        min_req = safe_float(standard_candidate["min_prob"], 65.0)
+        approved_by_ai = bool(std_res.get("approvata", False))
+        final_prob = safe_float(std_res.get("probabilita_finale"), 0.0)
+        motivation = str(std_res.get("motivazione", "Nessuna motivazione fornita.")).strip()
 
-        hard_ok, hard_reason = passes_hard_stats_filter(
-            stats_obj,
-            standard_candidate["is_away"],
-            is_draw=standard_candidate["is_draw"],
-            certainty=certainty_txt,
+        stats_ok, stats_reason = passes_hard_stats_filter(
+            stats=stats,
+            is_away_team=cand["is_away"],
+            is_draw=cand["is_draw"],
+            certainty=certainty,
         )
-        ai_approved = bool(std_eval.get("approvata", False)) and (final_prob >= min_req)
 
-        if hard_ok and ai_approved:
-            recommended_stake = calculate_stake(final_prob)
-            classifica_forma = stats_obj.get("classifica_e_forma", "N/D") if isinstance(stats_obj, dict) else "N/D"
-            h2h_txt = stats_obj.get("scontri_diretti", "N/D") if isinstance(stats_obj, dict) else "N/D"
-            gol_punti_txt = stats_obj.get("gol_o_punti_fatti_subiti", "N/D") if isinstance(stats_obj, dict) else "N/D"
-            campo_stanchezza_txt = stats_obj.get("fattore_campo_e_stanchezza", "N/D") if isinstance(stats_obj, dict) else "N/D"
-            motivazione = std_eval.get("motivazione", "")
+        is_valid_bet = (
+            approved_by_ai
+            and stats_ok
+            and final_prob >= cand["min_prob"]
+        )
 
-            if standard_candidate["is_draw"]:
-                side_tag = "(Pareggio / X)"
-            elif standard_candidate["is_away"]:
-                side_tag = "(Trasferta)"
-            else:
-                side_tag = "(Casa)"
+        if is_valid_bet:
+            stake = calculate_stake(final_prob)
+            match_dt_str = format_match_time(commence_time)
+            edge_pct = cand.get("market_edge_pct", 0.0)
+            median_p = cand.get("consensus", {}).get("median_price", cand["quota"])
+            injuries_line = format_injuries_for_discord(injuries, certainty)
 
             msg = (
                 "----------------------------------------\n"
-                "💎 [VALUE BET 1X2 CONFERMATA] 💎\n"
-                f"🏆 Sport: {sport.replace('_', ' ').upper()}\n"
+                "🔥 [VALUE BET 1X2 CONFERMATA] 🔥\n"
+                f"🏆 Sport/Lega: {sport}\n"
                 f"⚔️ Match: {home} vs {away}\n"
-                f"⏰ Inizio: {formatted_time}\n"
-                f"🎯 Esito (1X2): **{standard_candidate['esito']}** {side_tag}\n"
-                f"💰 Quota Reale: {standard_candidate['quota']} ({standard_candidate['book']}) | Edge: +{standard_candidate.get('market_edge_pct', 0.0)}%\n"
-                f"📊 Probabilità Stimata: {final_prob}% (No-vig: {standard_candidate['base_prob']}%)\n"
-                f"💵 Stake: **{recommended_stake}**\n"
-                f"📊 Classifica & Ultime 5: {classifica_forma}\n"
-                f"🆚 Scontri Diretti (H2H): {h2h_txt}\n"
-                f"⚽🏀 Gol/Punti Fatti e Subiti: {gol_punti_txt}\n"
-                f"🏟️🔋 Campo & Stanchezza: {campo_stanchezza_txt}\n"
-                f"🩺 Assenze & Infortuni: {assenze_txt} (Certezza: {certainty_txt})\n"
-                f"📝 Perché e come abbiamo scelto: {motivazione}\n"
-                "✅ Tutti i Filtri 1X2 Superati!"
+                f"🕒 Orario (ITA): {match_dt_str}\n"
+                f"🎯 Esito (1X2): {cand['esito']}\n"
+                f"💰 Quota: {cand['quota']} ({cand['book']}) | Mediana: {median_p} (+{edge_pct}%)\n"
+                f"📊 Prob. No-Vig: {cand['base_prob']}% | Stima Finale: {final_prob}% (Min: {cand['min_prob']}%)\n"
+                f"💵 Stake suggerito: {stake}\n"
+                f"📈 Forma/Stats: {stats.get('classifica_e_forma', 'N/D')}\n"
+                f"{injuries_line}\n"
+                f"🧠 Analisi: {motivation}"
             )
+
             if send_discord_alert(msg):
                 tracked_bets[match_key] = {
-                    "source": "odds_api_1x2",
+                    "status": "active",
+                    "result": "pending_result",
                     "sport": sport,
                     "home": home,
                     "away": away,
-                    "mercato": "1X2",
-                    "esito": standard_candidate["esito"],
-                    "book": standard_candidate["book"],
-                    "quota": standard_candidate["quota"],
-                    "initial_quota": standard_candidate["quota"],
-                    "closing_quota": standard_candidate["quota"],
-                    "market_edge_pct": standard_candidate.get("market_edge_pct", 0.0),
-                    "no_vig_prob": standard_candidate["base_prob"],
-                    "prob": final_prob,
-                    "min_prob": min_req,
-                    "certainty": certainty_txt,
-                    "commence_time_local": item["commence_time_local"],
+                    "commence_time": commence_time,
+                    "commence_time_local": dt_local.isoformat(timespec="seconds"),
+                    "esito": cand["esito"],
+                    "book": cand["book"],
+                    "quota": cand["quota"],
+                    "initial_quota": cand["quota"],
+                    "closing_quota": cand["quota"],
+                    "min_prob": cand["min_prob"],
+                    "base_prob": cand["base_prob"],
+                    "final_prob": final_prob,
+                    "stake": stake,
                     "created_at": now_rome_iso(),
-                    "status": "active",
-                    "result": "pending_result",
                 }
                 save_state(tracked_bets)
                 time.sleep(1)
         else:
-            reason = hard_reason if not hard_ok else f"Prob/approvazione non superata ({final_prob}% vs {min_req}%)"
-            print(f"⏭️ [{sport}] {home} vs {away} non confermata ({reason}).")
-            tracked_bets[match_key] = {
-                "source": "odds_api_1x2",
-                "sport": sport,
-                "home": home,
-                "away": away,
-                "mercato": "1X2",
-                "esito": standard_candidate["esito"],
-                "book": standard_candidate["book"],
-                "quota": standard_candidate["quota"],
-                "initial_quota": standard_candidate["quota"],
-                "market_edge_pct": standard_candidate.get("market_edge_pct", 0.0),
-                "no_vig_prob": standard_candidate["base_prob"],
-                "prob": final_prob,
-                "min_prob": min_req,
-                "certainty": certainty_txt,
-                "commence_time_local": item["commence_time_local"],
-                "created_at": now_rome_iso(),
-                "status": "rejected",
-                "reason": reason,
-            }
-            save_state(tracked_bets)
-
-    print(
-        f"📊 Riepilogo ciclo — Chiamate Gemini: {gemini_calls_this_cycle} | "
-        f"Quote residue Odds API: {odds_remaining_requests if odds_remaining_requests is not None else 'N/D'}"
-    )
+            reject_reason = motivation if not approved_by_ai else stats_reason
+            print(
+                f"⏭️ [{sport}] {home} vs {away} ({cand['esito']} @ {cand['quota']}) "
+                f"non approvata: {reject_reason} (prob={final_prob}%, cert={certainty})"
+            )
+            prev = tracked_bets.get(match_key) if isinstance(tracked_bets.get(match_key), dict) else {}
+            if prev.get("status") != "revoked":
+                tracked_bets[match_key] = {
+                    **prev,
+                    "status": "rejected",
+                    "sport": sport,
+                    "home": home,
+                    "away": away,
+                    "commence_time": commence_time,
+                    "esito": cand["esito"],
+                    "book": cand["book"],
+                    "quota": cand["quota"],
+                    "reject_reason": reject_reason,
+                    "updated_at": now_rome_iso(),
+                }
+                save_state(tracked_bets)
 
 
 def main():
     tracked_bets = load_state()
+    if RUN_ONCE:
+        run_bot_cycle(tracked_bets)
+        return
+
     while True:
         try:
             run_bot_cycle(tracked_bets)
         except Exception as e:
             print(f"❌ Errore critico durante il ciclo: {e}")
-
-        if RUN_ONCE or odds_quota_exhausted:
-            print("✅ Esecuzione completata (RUN_ONCE attivo o soglia quota Odds API raggiunta).")
-            break
-
-        print(f"⏳ In attesa di {POLL_INTERVAL_SECONDS} secondi prima del prossimo ciclo...")
+        print(f"💤 Attendo {POLL_INTERVAL_SECONDS}s prima del prossimo ciclo...")
         time.sleep(POLL_INTERVAL_SECONDS)
 
 
