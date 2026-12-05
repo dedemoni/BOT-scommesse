@@ -1863,5 +1863,24 @@
         "created_at": "2026-11-28T13:52:01+01:00",
         "status": "rejected",
         "reason": "Certezza dei dati troppo bassa per confermare"
+    },
+    "ParisFCvsLeMansFC": {
+        "status": "active",
+        "result": "pending_result",
+        "sport": "soccer_france_ligue_one",
+        "home": "Paris FC",
+        "away": "Le Mans FC",
+        "commence_time": "2026-12-05T19:45:00Z",
+        "commence_time_local": "2026-12-05T20:45:00+01:00",
+        "esito": "Paris FC",
+        "book": "Pinnacle",
+        "quota": 1.47,
+        "initial_quota": 1.47,
+        "closing_quota": 1.47,
+        "min_prob": 65.0,
+        "base_prob": 65.8,
+        "final_prob": 65.8,
+        "stake": "1/5 unità (0.20)",
+        "created_at": "2026-12-05T12:25:03+01:00"
     }
 }
