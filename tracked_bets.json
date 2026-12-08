@@ -1882,5 +1882,24 @@
         "final_prob": 65.8,
         "stake": "1/5 unità (0.20)",
         "created_at": "2026-12-05T12:25:03+01:00"
+    },
+    "CarolinaHurricanesvsNewYorkRangers": {
+        "status": "active",
+        "result": "pending_result",
+        "sport": "icehockey_nhl",
+        "home": "Carolina Hurricanes",
+        "away": "New York Rangers",
+        "commence_time": "2026-12-09T00:07:00Z",
+        "commence_time_local": "2026-12-09T01:07:00+01:00",
+        "esito": "Carolina Hurricanes",
+        "book": "Marathon Bet",
+        "quota": 1.46,
+        "initial_quota": 1.46,
+        "closing_quota": 1.46,
+        "min_prob": 65.0,
+        "base_prob": 65.4,
+        "final_prob": 65.4,
+        "stake": "1/5 unità (0.20)",
+        "created_at": "2026-12-08T23:09:53+01:00"
     }
 }
