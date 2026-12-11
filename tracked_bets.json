@@ -1942,6 +1942,11 @@
         "book": "Betfair",
         "quota": 1.46,
         "reject_reason": "Nessuna motivazione fornita.",
-        "updated_at": "2026-12-10T11:41:51+01:00"
+        "updated_at": "2026-12-10T11:41:51+01:00",
+        "initial_quota": 1.46,
+        "closing_quota": 1.17,
+        "closing_updated_at": "2026-12-11T04:59:07+01:00",
+        "commence_time_local": "2026-12-11T04:12:00+01:00",
+        "odds_move_pct": -19.86
     }
 }
