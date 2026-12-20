@@ -1948,5 +1948,41 @@
         "closing_updated_at": "2026-12-11T04:59:07+01:00",
         "commence_time_local": "2026-12-11T04:12:00+01:00",
         "odds_move_pct": -19.86
+    },
+    "ArsenalvsManchesterUnited": {
+        "status": "rejected",
+        "sport": "soccer_epl",
+        "home": "Arsenal",
+        "away": "Manchester United",
+        "commence_time": "2026-12-20T16:30:00Z",
+        "esito": "Arsenal",
+        "book": "Pinnacle",
+        "quota": 1.42,
+        "reject_reason": "Nessuna motivazione fornita.",
+        "updated_at": "2026-12-20T16:54:20+01:00"
+    },
+    "TorontoRaptorsvsHoustonRockets": {
+        "status": "rejected",
+        "sport": "basketball_nba",
+        "home": "Toronto Raptors",
+        "away": "Houston Rockets",
+        "commence_time": "2026-12-20T20:40:00Z",
+        "esito": "Houston Rockets",
+        "book": "Betfair",
+        "quota": 1.36,
+        "reject_reason": "Impossibile validare la giocata. Poiché la data indicata (20/12/2026) è nel futuro, non è possibile analizzare i fattori critici (infortuni, stanchezza, forma, statistiche PF/PS) senza violare il divieto di inventare dati. Non potendo confermare che la probabilità reale sia >= 70.0% tramite analisi rigorosa, la giocata non può essere approvata.",
+        "updated_at": "2026-12-20T16:56:00+01:00"
+    },
+    "ClevelandCavaliersvsUtahJazz": {
+        "status": "rejected",
+        "sport": "basketball_nba",
+        "home": "Cleveland Cavaliers",
+        "away": "Utah Jazz",
+        "commence_time": "2026-12-20T23:10:00Z",
+        "esito": "Cleveland Cavaliers",
+        "book": "Betfair",
+        "quota": 1.36,
+        "reject_reason": "La giocata non può essere approvata poiché la data indicata (21/12/2026) non permette l'accesso a dati statistici, infortuni o condizioni di stanchezza reali. In assenza di questi parametri fondamentali, non è possibile calcolare una probabilità finale che garantisca il superamento della soglia del 65% richiesta.",
+        "updated_at": "2026-12-20T16:57:19+01:00"
     }
 }
