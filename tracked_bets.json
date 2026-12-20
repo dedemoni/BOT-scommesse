@@ -1971,7 +1971,12 @@
         "book": "Betfair",
         "quota": 1.36,
         "reject_reason": "Impossibile validare la giocata. Poiché la data indicata (20/12/2026) è nel futuro, non è possibile analizzare i fattori critici (infortuni, stanchezza, forma, statistiche PF/PS) senza violare il divieto di inventare dati. Non potendo confermare che la probabilità reale sia >= 70.0% tramite analisi rigorosa, la giocata non può essere approvata.",
-        "updated_at": "2026-12-20T16:56:00+01:00"
+        "updated_at": "2026-12-20T16:56:00+01:00",
+        "initial_quota": 1.36,
+        "closing_quota": 1.32,
+        "closing_updated_at": "2026-12-20T20:41:28+01:00",
+        "commence_time_local": "2026-12-20T21:40:00+01:00",
+        "odds_move_pct": -2.94
     },
     "ClevelandCavaliersvsUtahJazz": {
         "status": "rejected",
@@ -1983,6 +1988,11 @@
         "book": "Betfair",
         "quota": 1.36,
         "reject_reason": "La giocata non può essere approvata poiché la data indicata (21/12/2026) non permette l'accesso a dati statistici, infortuni o condizioni di stanchezza reali. In assenza di questi parametri fondamentali, non è possibile calcolare una probabilità finale che garantisca il superamento della soglia del 65% richiesta.",
-        "updated_at": "2026-12-20T16:57:19+01:00"
+        "updated_at": "2026-12-20T16:57:19+01:00",
+        "initial_quota": 1.36,
+        "closing_quota": 1.35,
+        "closing_updated_at": "2026-12-20T20:41:28+01:00",
+        "commence_time_local": "2026-12-21T00:10:00+01:00",
+        "odds_move_pct": -0.74
     }
 }
