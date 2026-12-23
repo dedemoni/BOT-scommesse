@@ -1994,5 +1994,36 @@
         "closing_updated_at": "2026-12-20T20:41:28+01:00",
         "commence_time_local": "2026-12-21T00:10:00+01:00",
         "odds_move_pct": -0.74
+    },
+    "NewYorkKnicksvsUtahJazz": {
+        "status": "active",
+        "result": "pending_result",
+        "sport": "basketball_nba",
+        "home": "New York Knicks",
+        "away": "Utah Jazz",
+        "commence_time": "2026-12-24T00:40:00Z",
+        "commence_time_local": "2026-12-24T01:40:00+01:00",
+        "esito": "New York Knicks",
+        "book": "Betfair",
+        "quota": 1.45,
+        "initial_quota": 1.45,
+        "closing_quota": 1.45,
+        "min_prob": 65.0,
+        "base_prob": 68.1,
+        "final_prob": 68.1,
+        "stake": "1/5 unità (0.20)",
+        "created_at": "2026-12-23T18:41:03+01:00"
+    },
+    "MemphisGrizzliesvsTorontoRaptors": {
+        "status": "rejected",
+        "sport": "basketball_nba",
+        "home": "Memphis Grizzlies",
+        "away": "Toronto Raptors",
+        "commence_time": "2026-12-24T01:10:00Z",
+        "esito": "Memphis Grizzlies",
+        "book": "Betfair",
+        "quota": 1.42,
+        "reject_reason": "Nessuna motivazione fornita.",
+        "updated_at": "2026-12-23T18:41:08+01:00"
     }
 }
