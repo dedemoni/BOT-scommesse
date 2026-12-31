@@ -773,7 +773,13 @@
         "away": "Colorado Avalanche",
         "esito": "Utah Mammoth",
         "prob": 73.0,
-        "status": "active"
+        "status": "revoked",
+        "closing_quota": 2.78,
+        "closing_updated_at": "2026-12-31T19:19:11+01:00",
+        "commence_time_local": "2027-01-01T00:10:00+01:00",
+        "result": "pending_result",
+        "revoked_price": 2.78,
+        "revoked_at": "2026-12-31T19:19:12+01:00"
     },
     "JuventusvsVenezia": {
         "source": "odds_api_1x2",
