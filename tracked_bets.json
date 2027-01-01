@@ -2043,5 +2043,17 @@
         "quota": 1.51,
         "reject_reason": "Nessuna motivazione fornita.",
         "updated_at": "2026-12-29T19:24:40+01:00"
+    },
+    "DetroitPistonsvsOrlandoMagic": {
+        "status": "rejected",
+        "sport": "basketball_nba",
+        "home": "Detroit Pistons",
+        "away": "Orlando Magic",
+        "commence_time": "2027-01-02T00:40:00Z",
+        "esito": "Detroit Pistons",
+        "book": "Betfair",
+        "quota": 1.42,
+        "reject_reason": "Sebbene la probabilità implicita della quota (69.9%) sia superiore alla soglia minima richiesta (65.0%), l'impossibilità di verificare i fattori critici (infortuni, stanchezza, forma recente) a causa della data futura (2027) impedisce di confermare che i fattori non sconsiglino la giocata. In assenza di dati reali su assenze chiave o situazioni di back-to-back, la giocata non può essere approvata con il rigore richiesto.",
+        "updated_at": "2027-01-01T19:40:29+01:00"
     }
 }
